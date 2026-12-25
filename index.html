@@ -1,0 +1,356 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101010">
+<title>NutriCoach</title>
+<style>
+:root {
+  --bg:#101010;
+  --panel:#1b1b1b;
+  --orange:#e87932;
+  --text:#f5f5f5;
+  --muted:#999;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+.container { max-width:760px; margin:auto; padding:24px 16px 50px; }
+header { display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; }
+.logo { font-size:25px; font-weight:900; letter-spacing:1px; }
+.logo span { color:var(--orange); }
+.subtitle { color:var(--muted); font-size:12px; margin-top:5px; letter-spacing:2px; }
+h2 { font-size:19px; margin:25px 0 14px; }
+.panel { background:var(--panel); border:1px solid #303030; border-radius:17px; padding:18px; margin-bottom:15px; }
+.calories { text-align:center; padding:25px 18px; }
+.calorie-number { font-size:42px; font-weight:800; margin:10px 0 3px; }
+.muted { color:var(--muted); font-size:13px; }
+.progress { height:9px; background:#333; border-radius:20px; overflow:hidden; margin:18px 0 8px; }
+.progress div { height:100%; width:0%; background:var(--orange); border-radius:20px; transition:width .3s; }
+.macro-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:20px; }
+.macro { background:#242424; border-radius:12px; padding:13px 8px; text-align:center; }
+.macro strong { display:block; font-size:19px; margin:7px 0 3px; }
+.macro small { color:var(--muted); }
+label { display:block; font-size:13px; color:var(--muted); margin:13px 0 6px; }
+input,select { width:100%; padding:13px; border-radius:10px; border:1px solid #303030; background:#111; color:white; font-size:15px; }
+button { border:0; border-radius:10px; padding:14px 18px; background:var(--orange); color:#111; font-weight:800; font-size:14px; cursor:pointer; }
+button.secondary { background:#333; color:white; }
+button.danger { background:transparent; color:#ff8b75; border:1px solid #663a30; padding:7px 10px; }
+.full { width:100%; margin-top:16px; }
+.meal { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid #303030; }
+.meal:last-child { border-bottom:0; }
+.meal-name { font-weight:700; }
+.meal-info { color:var(--muted); font-size:12px; margin-top:5px; }
+.meal-cal { color:var(--orange); font-weight:800; white-space:nowrap; }
+.hidden { display:none !important; }
+.message { margin-top:12px; font-size:13px; color:var(--orange); line-height:1.5; }
+.date-line { color:var(--muted); font-size:13px; text-align:center; margin-bottom:15px; }
+.footer { text-align:center; color:#666; font-size:11px; margin-top:30px; }
+</style>
+</head>
+<body>
+<main class="container">
+<header>
+  <div>
+    <div class="logo">NUTRI<span>COACH</span></div>
+    <div class="subtitle">YOUR PERFORMANCE COMPANION</div>
+  </div>
+  <button id="logoutBtn" class="secondary hidden">Déconnexion</button>
+</header>
+
+<section id="loginPanel" class="panel">
+  <h2>Bienvenue sur NutriCoach</h2>
+  <p class="muted">Connecte-toi pour retrouver tes données nutritionnelles.</p>
+  <label for="email">Ton adresse e-mail</label>
+  <input id="email" type="email" placeholder="exemple@email.com">
+  <button id="loginBtn" class="full">Recevoir mon lien de connexion</button>
+  <div id="loginMessage" class="message"></div>
+</section>
+
+<section id="appPanel" class="hidden">
+  <div class="date-line" id="todayLabel"></div>
+  <section class="panel calories">
+    <div class="muted">CALORIES CONSOMMÉES</div>
+    <div class="calorie-number"><span id="calories">0</span></div>
+    <div class="muted">sur <span id="calorieTarget">2885</span> kcal</div>
+    <div class="progress"><div id="calorieProgress"></div></div>
+    <div class="muted"><span id="remaining">2885</span> kcal restantes</div>
+    <div class="macro-grid">
+      <div class="macro"><small>PROTÉINES</small><strong><span id="protein">0</span> g</strong><small>/ 180 g</small></div>
+      <div class="macro"><small>GLUCIDES</small><strong><span id="carbs">0</span> g</strong><small>/ 350 g</small></div>
+      <div class="macro"><small>LIPIDES</small><strong><span id="fat">0</span> g</strong><small>/ 85 g</small></div>
+    </div>
+  </section>
+
+  <h2>Ajouter un repas</h2>
+  <section class="panel">
+    <form id="mealForm">
+      <label for="mealType">Type de repas</label>
+      <select id="mealType">
+        <option>Petit-déjeuner</option>
+        <option>Déjeuner</option>
+        <option>Collation</option>
+        <option>Dîner</option>
+        <option>Autre</option>
+      </select>
+      <label for="foodName">Aliment ou repas</label>
+      <input id="foodName" required placeholder="Ex : Poulet, riz et légumes">
+      <label for="portion">Quantité / portion</label>
+      <input id="portion" placeholder="Ex : 150 g de poulet, une assiette">
+      <label for="mealCalories">Calories (kcal)</label>
+      <input id="mealCalories" type="number" min="0" required placeholder="Ex : 650">
+      <label for="mealProtein">Protéines (g)</label>
+      <input id="mealProtein" type="number" min="0" step="0.1" placeholder="Ex : 45">
+      <label for="mealCarbs">Glucides (g)</label>
+      <input id="mealCarbs" type="number" min="0" step="0.1" placeholder="Ex : 70">
+      <label for="mealFat">Lipides (g)</label>
+      <input id="mealFat" type="number" min="0" step="0.1" placeholder="Ex : 18">
+      <button type="submit" class="full">+ Ajouter à ma journée</button>
+    </form>
+    <div id="mealMessage" class="message"></div>
+  </section>
+
+  <h2>Journal alimentaire</h2>
+  <section class="panel">
+    <div id="mealList" class="muted">Chargement...</div>
+  </section>
+</section>
+<div class="footer">NUTRICOACH · BUILT FOR PERFORMANCE</div>
+</main>
+  
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+// REMPLACE CES DEUX VALEURS
+const SUPABASE_URL = "https://uvbvelumwpxxazbkdolu.supabase.co";
+const SUPABASE_KEY = "sb_publishable_AxqJz7JgH840j1EOuHZCzw_1wxosx24";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const TARGETS = {
+  calories: 2885,
+  protein: 180,
+  carbs: 350,
+  fat: 85
+};
+
+const $ = id => document.getElementById(id);
+
+function today() {
+  const d = new Date();
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+$("todayLabel").textContent = new Date().toLocaleDateString("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric"
+});
+
+$("calorieTarget").textContent = TARGETS.calories;
+
+function displayApp(session) {
+  const connected = !!session;
+  $("loginPanel").classList.toggle("hidden", connected);
+  $("appPanel").classList.toggle("hidden", !connected);
+  $("logoutBtn").classList.toggle("hidden", !connected);
+
+  if (connected) loadMeals();
+}
+
+$("loginBtn").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+
+  if (!email) {
+    $("loginMessage").textContent = "Entre ton adresse e-mail.";
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  $("loginMessage").textContent = "Envoi du lien...";
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      emailRedirectTo: window.location.origin + window.location.pathname
+    }
+  });
+
+  $("loginBtn").disabled = false;
+
+  $("loginMessage").textContent = error
+    ? "Erreur : " + error.message
+    : "Lien envoyé ! Consulte ta boîte mail pour te connecter.";
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+});
+
+async function loadMeals() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const start = today() + "T00:00:00";
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+
+  const { data, error } = await supabase
+    .from("food_entries")
+    .select("*")
+    .eq("user_id", user.id)
+    .gte("consumed_at", start)
+    .lt("consumed_at", end.toISOString())
+    .order("consumed_at", { ascending: false });
+
+  if (error) {
+    $("mealList").textContent = "Erreur : " + error.message;
+    return;
+  }
+
+  const meals = data || [];
+
+  const totals = meals.reduce((sum, meal) => {
+    sum.calories += Number(meal.calories || 0);
+    sum.protein += Number(meal.protein_g || 0);
+    sum.carbs += Number(meal.carbs_g || 0);
+    sum.fat += Number(meal.fat_g || 0);
+    return sum;
+  }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
+
+  $("calories").textContent = Math.round(totals.calories);
+  $("protein").textContent = Math.round(totals.protein);
+  $("carbs").textContent = Math.round(totals.carbs);
+  $("fat").textContent = Math.round(totals.fat);
+
+  $("remaining").textContent =
+    Math.max(0, Math.round(TARGETS.calories - totals.calories));
+
+  $("calorieProgress").style.width =
+    Math.min(100, totals.calories / TARGETS.calories * 100) + "%";
+
+  $("mealList").innerHTML = "";
+
+  if (!meals.length) {
+    $("mealList").textContent = "Aucun repas enregistré aujourd'hui.";
+    return;
+  }
+
+  meals.forEach(meal => {
+    const item = document.createElement("div");
+    item.className = "meal";
+
+    const details = document.createElement("div");
+    const name = document.createElement("div");
+    name.className = "meal-name";
+    name.textContent = meal.food_name;
+
+    const info = document.createElement("div");
+    info.className = "meal-info";
+    info.textContent =
+      `${meal.meal_type} · ${meal.portion_description || "Portion non précisée"} · P ${meal.protein_g || 0}g / G ${meal.carbs_g || 0}g / L ${meal.fat_g || 0}g`;
+
+    details.append(name, info);
+
+    const right = document.createElement("div");
+    right.style.textAlign = "right";
+
+    const calories = document.createElement("div");
+    calories.className = "meal-cal";
+    calories.textContent = `${meal.calories} kcal`;
+
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Supprimer";
+    remove.style.marginTop = "7px";
+    remove.addEventListener("click", () => deleteMeal(meal.id));
+
+    right.append(calories, remove);
+    item.append(details, right);
+    $("mealList").append(item);
+  });
+}
+
+async function deleteMeal(id) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const { error } = await supabase
+    .from("food_entries")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id);
+
+  if (error) {
+    $("mealMessage").textContent = "Erreur : " + error.message;
+  } else {
+    $("mealMessage").textContent = "Repas supprimé.";
+    await loadMeals();
+  }
+}
+
+$("mealForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    $("mealMessage").textContent = "Connecte-toi d'abord.";
+    return;
+  }
+
+  const button = $("mealForm").querySelector("button");
+  button.disabled = true;
+  $("mealMessage").textContent = "Enregistrement...";
+
+  const entry = {
+    user_id: user.id,
+    consumed_at: new Date().toISOString(),
+    meal_type: $("mealType").value,
+    food_name: $("foodName").value.trim(),
+    portion_description: $("portion").value.trim(),
+    calories: Number($("mealCalories").value),
+    protein_g: Number($("mealProtein").value || 0),
+    carbs_g: Number($("mealCarbs").value || 0),
+    fat_g: Number($("mealFat").value || 0)
+  };
+
+  const { error } = await supabase
+    .from("food_entries")
+    .insert(entry);
+
+  button.disabled = false;
+
+  if (error) {
+    $("mealMessage").textContent = "Erreur : " + error.message;
+    return;
+  }
+
+  $("mealForm").reset();
+  $("mealMessage").textContent = "Repas enregistré !";
+  await loadMeals();
+});
+
+supabase.auth.onAuthStateChange((event, session) => {
+  displayApp(session);
+});
+
+const { data: { session } } = await supabase.auth.getSession();
+displayApp(session);
+</script>
+</body>
+</html>
+
+</body>
+</html>
